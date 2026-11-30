@@ -44,10 +44,9 @@ internal sealed unsafe class CompletionController : IDisposable
         }
         try
         {
-            var moduleBase = System.Diagnostics.Process.GetCurrentProcess().MainModule!.BaseAddress;
-            if ((nint)AtkTextInput.MemberFunctionPointers.ProcessKeyShortcut != moduleBase + 0x687E70
-                || (nint)AtkComponentTextInput.MemberFunctionPointers.InsertText != moduleBase + 0x6B5D80)
-                throw new InvalidOperationException("Native input functions differ from the inspected game executable.");
+            if (AtkTextInput.MemberFunctionPointers.ProcessKeyShortcut == null
+                || AtkComponentTextInput.MemberFunctionPointers.InsertText == null)
+                throw new InvalidOperationException("Native input functions unresolved by FFXIVClientStructs.");
         }
         catch (Exception ex)
         {

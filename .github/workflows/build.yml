@@ -1,0 +1,67 @@
+name: Build & Pack
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build KeyboundTab
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore KeyboundTab.csproj -v minimal
+
+      - name: Build Release
+        run: dotnet build KeyboundTab.csproj -c Release -p:OutputPath=artifacts/release/ -p:Use_DalamudPackager=false -v minimal
+
+      - name: List outputs
+        run: Get-ChildItem -Recurse artifacts/release/ | Select-Object FullName
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyboundTab-release
+          path: |
+            artifacts/release/*.dll
+            artifacts/release/*.json
+            artifacts/release/*.pdb
+            icon.png
+          if-no-files-found: error
+
+  pack-release:
+    name: Pack Release (tag only)
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: KeyboundTab-release
+          path: KeyboundTab
+
+      - name: Create release zip
+        run: zip -r KeyboundTab.zip KeyboundTab/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: KeyboundTab.zip
+          generate_release_notes: true
